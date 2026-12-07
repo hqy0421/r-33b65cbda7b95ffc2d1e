@@ -7,6 +7,14 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from glyphsplice.outlines.curves import Contour, Node, Point
+from glyphsplice.design.pens import (
+    PEN_RULES_KEY,
+    PenRule,
+    parse_pen_rules,
+    resolve_pen,
+    rules_to_data,
+    validate_pen_rules,
+)
 
 COORD_LIMIT = 1_000_000
 SAMPLE = Path(__file__).resolve().parents[2] / "samples" / "relay-sans.json"
@@ -43,6 +51,17 @@ class Project:
     glyphs: dict[str, Glyph]
     kerning: dict[tuple[str, str], tuple[float, float]]
     sample_text: str
+    pen_rules: tuple[PenRule, ...] = ()
+
+    def __post_init__(self):
+        # The invariant behind "ambiguous boundary settings cannot both
+        # apply": every rule set attached to a project is mutually exclusive
+        # per target glyph and references real pen glyphs.
+        self.pen_rules = validate_pen_rules(self.pen_rules, self.glyphs)
+
+    def pen_at(self, key: str, weight: float):
+        """Which pen glyph ``key`` adopts at ``weight`` (``PenSelection``)."""
+        return resolve_pen(self.pen_rules, key, weight)
 
     def to_data(self) -> dict:
         return {
@@ -51,6 +70,7 @@ class Project:
             "kerning": [{"left": left, "right": right, "values": values}
                         for (left, right), values in self.kerning.items()],
             "sample_text": self.sample_text,
+            PEN_RULES_KEY: rules_to_data(self.pen_rules),
         }
 
 
@@ -152,7 +172,8 @@ def load(path: Path) -> Project:
         sample_text = raw["sample_text"]
         if not isinstance(sample_text, str) or any(0xD800 <= ord(ch) <= 0xDFFF for ch in sample_text):
             raise ValueError("Sample text must contain valid Unicode.")
-        return Project(name(raw["name"]), units, master_names, glyphs, kerning, sample_text)
+        pen_rules = parse_pen_rules(raw.get(PEN_RULES_KEY, ()), glyphs)
+        return Project(name(raw["name"]), units, master_names, glyphs, kerning, sample_text, pen_rules)
     except (KeyError, AttributeError, TypeError) as error:
         raise ValueError(f"Invalid project structure: {error}") from error
 

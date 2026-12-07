@@ -22,6 +22,23 @@ python3 -B -m unittest discover -s tests -v
 
 The editor supports one linear weight axis, Unicode scalar-to-glyph lookup, explicit hard line breaks and directed glyph-pair kerning. Contour and node identities govern interior correspondence. Endpoints can be proofed independently. The issue list covers contour compatibility, degenerate signed area, missing attachment references and component cycles. GlyphSplice exports vector proofs for inspection.
 
+## Weight-range pen forms
+
+Small-size proofing often shows that the Light **A** opening closes up, while the typesetting team still addresses the slot as the original `A`. The **Weight pens** tab (button beside the Glyph selector) lets you bind a chosen alternate pen glyph to an original glyph over a closed weight interval:
+
+1. Add or draw the other pen as an ordinary project glyph with no Unicode character — Relay Sans ships `Aopen`, an A with a larger counter and more open aperture, ready to choose.
+2. In **Weight pens**, set **Original glyph** to `A`, **Chosen pen** to `Aopen`, and the **Range start/end %** (for the light end, e.g. `0`–`40`). **Apply rule** stores the setting in the project (`pen_rules` in the JSON, saved with **Save**).
+3. Inside the range the specimen, press sheets and exports draw the chosen pen; outside it the original glyph is used. The range bounds are inclusive, so a rule covers its endpoints.
+4. Two rules for the same original glyph may not overlap, and ranges that only touch at an endpoint are treated as ambiguous: validation rejects the pair (at load, Apply and Delete-commit) with the conflicting rule names and weight. The resolver also refuses to pick two pens for one slot rather than stacking them.
+
+Composition keeps the slot's original identity: character lookup and directed kerning pairs still name the original glyph (so the `A / V` pair keeps applying to the substituted A), while the placement's origin advance is the interpolated advance of the actual adopted pen. Every channel reports the adoption:
+
+- the live proof's **Weight pens → Adopted pen** table lists `Pos / Char / Original / Adopted pen / Rule` per slot, and clicking a specimen letter shows `pen … via rule …` in the status line; substituted letters carry an amber `◆` marker;
+- the Press room **Characters and pairs** table has a **Pen** column, the slot detail line names the pen and rule, and **Export characters CSV** includes `pens` and `pen_rules`;
+- **Export specimen SVG** and **Export page SVG** write `data-glyph` (original), `data-pen` (actually drawn), `data-pen-rule` and a `<title>` describing the adoption on each group/path.
+
+The query API lives in `glyphsplice.design.pens` (`PenRule`, `resolve_pen`, `pen_for_char`, `slot_pen_report`; also exported from `glyphsplice.pens` and `glyphsplice.proof`). `Placement.pen` / `Placement.pen_rule` carry the answer for every laid-out slot.
+
 ## Press room
 
 Open **Press room** in the main toolbar to set a specimen at several weights on one physical sheet. The page and exported SVG share the same glyph outlines, positions and fit calculation. The tile list reports its actual point size and unresolved slots, and the SVG includes a 20 mm check line. Print at 100% before measuring.

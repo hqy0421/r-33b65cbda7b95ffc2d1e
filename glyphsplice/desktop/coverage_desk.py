@@ -31,8 +31,8 @@ class CoverageDesk(ttk.Frame):
         split.pack(fill="both", expand=True)
         top = ttk.Frame(split)
         split.add(top, weight=2)
-        self.characters = DataTable(top, (("Code", 85), ("Mark", 60), ("Glyph", 110), ("Uses", 65),
-                                           ("Name or issue", 285)), selected=self.record)
+        self.characters = DataTable(top, (("Code", 85), ("Mark", 60), ("Original", 100), ("Pen", 100),
+                                           ("Uses", 65), ("Name or issue", 285)), selected=self.record)
         self.characters.pack(fill="both", expand=True)
         item = line(top)
         self.positions = field(item, "Text occurrence", self.position, 12, (), self.locate)
@@ -68,12 +68,23 @@ class CoverageDesk(ttk.Frame):
         if self.usage is None:
             return
         rows = self.displayed_characters()
-        self.characters.update_rows((row, (row.codepoint, row.value if row.value != " " else "␠",
-                                           row.glyph or "Unmapped", len(row.occur), row.problem or row.label),
-                                     bool(row.problem)) for row in rows)
+        self.characters.update_rows(
+            (row, (row.codepoint, row.value if row.value != " " else "␠",
+                   row.glyph or "Unmapped", self.pen_text(row), len(row.occur),
+                   row.problem or row.label),
+             bool(row.problem)) for row in rows)
         if not rows:
             self.positions.configure(values=())
             self.detail.set("No characters match this filter.")
+
+    @staticmethod
+    def pen_text(row):
+        """Show the adopted pen only when it differs from the original glyph."""
+        alternate = [pen for pen in row.pens if pen != row.glyph]
+        if alternate:
+            rules = ", ".join(row.pen_rules)
+            return " · ".join(alternate) + (f" ({rules})" if rules else "")
+        return row.glyph or ""
 
     def pair_rows(self):
         if self.scope.get() == "Observed":
@@ -102,8 +113,11 @@ class CoverageDesk(ttk.Frame):
         if self.usage is None or not self.position.get():
             return
         placed = coverage.issue_at(self.usage, int(self.position.get()) - 1)
+        pen_info = f" · pen {placed.pen}" if placed.pen and placed.pen != placed.key else ""
+        rule_info = f" · rule {placed.pen_rule}" if placed.pen_rule else ""
         self.detail.set(f"Slot {placed.index + 1} · origin {placed.x:g}, {placed.y:g} · "
-                        f"advance {placed.advance:g} · pair {placed.kern:g}"
+                        f"original {placed.key or '—'} · advance {placed.advance:g} · pair {placed.kern:g}"
+                        + pen_info + rule_info
                         + (f" · {placed.problem}" if placed.problem else ""))
 
     def open_glyph(self):
@@ -113,7 +127,8 @@ class CoverageDesk(ttk.Frame):
 
     def export_chars(self):
         if self.usage is not None:
-            keys = ("value", "codepoint", "glyph", "occur", "missing_outline", "problem")
+            keys = ("value", "codepoint", "glyph", "pens", "pen_rules", "occur",
+                    "missing_outline", "problem")
             self.room.run(lambda: choose_save(self, "characters.csv", csv_text(keys, self.displayed_characters()), ".csv"))
 
     def export_pairs(self):

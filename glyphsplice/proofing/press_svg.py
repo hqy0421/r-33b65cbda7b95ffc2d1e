@@ -57,14 +57,23 @@ def draw_tile(root, tile, guides):
     for placement in tile.proof.placements:
         x, y = tile.position(placement.x, placement.y)
         if placement.problem:
-            error = element(vector, "g", data_index=placement.index, data_char=f"{ord(placement.char):04X}")
+            error = element(vector, "g", data_index=placement.index, data_char=f"{ord(placement.char):04X}",
+                            data_glyph=placement.key or "", data_pen=placement.pen or placement.key or "",
+                            data_pen_rule=placement.pen_rule or "")
             element(error, "title", caption=placement.problem)
             element(error, "rect", x=x, y=y - tile.proof.units * .7 * tile.scale,
                     width=max(placement.advance, tile.proof.units * .15) * tile.scale,
                     height=tile.proof.units * .7 * tile.scale, fill="none",
                     stroke=PALETTE["fault"], stroke_width=.25, stroke_dasharray="1 1")
         elif placement.shape and placement.shape.contours:
-            element(vector, "path", d=svg_path(placement.shape.contours),
-                    transform=f"translate({n(x)} {n(y)}) scale({n(tile.scale)})",
-                    fill=PALETTE["text"], fill_rule="evenodd",
-                    data_index=placement.index, data_glyph=placement.key)
+            path = element(vector, "path", d=svg_path(placement.shape.contours),
+                           transform=f"translate({n(x)} {n(y)}) scale({n(tile.scale)})",
+                           fill=PALETTE["text"], fill_rule="evenodd",
+                           data_index=placement.index, data_glyph=placement.key,
+                           data_pen=placement.pen or placement.key or "",
+                           data_pen_rule=placement.pen_rule or "")
+            if placement.pen_rule:
+                element(path, "title",
+                        caption=(f"{placement.char} U+{ord(placement.char):04X}: "
+                                 f"original {placement.key} → pen {placement.pen} "
+                                 f"via rule {placement.pen_rule} at {tile.proof.weight:g}"))

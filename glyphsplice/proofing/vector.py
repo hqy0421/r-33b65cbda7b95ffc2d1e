@@ -7,6 +7,16 @@ from glyphsplice.outlines.curves import svg_number as n, svg_path
 from glyphsplice.proofing.placement import Proof
 
 
+def pen_title(proof: Proof, p) -> str:
+    """Human-readable record of which pen a slot adopted."""
+    if p.key is None:
+        return p.problem or f"U+{ord(p.char):04X} has no glyph."
+    if p.pen_rule:
+        return (f"{p.char} U+{ord(p.char):04X}: original {p.key} → pen {p.pen} "
+                f"via rule {p.pen_rule} at weight {proof.weight:g}")
+    return f"{p.char} U+{ord(p.char):04X}: original pen {p.key} at weight {proof.weight:g}"
+
+
 def svg(proof: Proof) -> str:
     em = proof.units
     min_x = min([0.0] + [p.x for p in proof.placements])
@@ -36,7 +46,9 @@ def svg(proof: Proof) -> str:
         group = ET.SubElement(root, "g", {"transform": f"translate({n(p.x)} {n(-p.y)})",
                                          "data-index": str(p.index), "data-codepoint": f"{ord(p.char):04X}",
                                          "data-glyph": p.key or "", "data-kern": n(p.kern),
-                                         "data-advance": n(p.advance)})
+                                         "data-advance": n(p.advance),
+                                         "data-pen": p.pen or p.key or "",
+                                         "data-pen-rule": p.pen_rule or ""})
         if p.problem:
             ET.SubElement(group, "title").text = p.problem
             ET.SubElement(group, "rect", {"x": "0", "y": n(-em * .7),
@@ -44,8 +56,12 @@ def svg(proof: Proof) -> str:
                                           "height": n(em * .7), "fill": "none",
                                           "stroke": "#aa4040", "stroke-width": n(em * .013)})
         elif p.shape and p.shape.contours:
+            if p.pen_rule:
+                ET.SubElement(group, "title").text = pen_title(proof, p)
             ET.SubElement(group, "path", {"d": svg_path(p.shape.contours), "fill": "#212b32",
-                                          "fill-rule": "evenodd"})
+                                          "fill-rule": "evenodd",
+                                          "data-pen": p.pen or p.key or "",
+                                          "data-pen-rule": p.pen_rule or ""})
     return ET.tostring(root, encoding="unicode")
 
 

@@ -1,0 +1,25 @@
+"""Public compatibility entry for weight-range pen rules."""
+
+from glyphsplice.design.pens import (
+    MAX_PEN_RULES,
+    PEN_RULES_KEY,
+    PenConflict,
+    PenRule,
+    PenSelection,
+    PenSetting,
+    ShapeRule,
+    WeightRangeRule,
+    adopt_pen,
+    choose_pen,
+    parse_pen_rule,
+    parse_pen_rules,
+    pen_conflict_pairs,
+    pen_for_char,
+    pen_for_project,
+    resolve_pen,
+    rules_to_data,
+    rule_name,
+    select_pen,
+    slot_pen_report,
+    validate_pen_rules,
+)

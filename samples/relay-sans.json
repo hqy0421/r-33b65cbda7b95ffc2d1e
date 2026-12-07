@@ -396,6 +396,394 @@
       }
     },
     {
+      "key": "Aopen",
+      "char": null,
+      "masters": {
+        "Light": {
+          "advance": 648,
+          "contours": [
+            {
+              "key": "body",
+              "nodes": [
+                {
+                  "key": "p1",
+                  "point": [
+                    26,
+                    0
+                  ],
+                  "incoming": [
+                    0,
+                    0
+                  ],
+                  "outgoing": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "key": "p2",
+                  "point": [
+                    250,
+                    712
+                  ],
+                  "incoming": [
+                    0,
+                    0
+                  ],
+                  "outgoing": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "key": "p3",
+                  "point": [
+                    372,
+                    712
+                  ],
+                  "incoming": [
+                    0,
+                    0
+                  ],
+                  "outgoing": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "key": "p4",
+                  "point": [
+                    600,
+                    0
+                  ],
+                  "incoming": [
+                    0,
+                    0
+                  ],
+                  "outgoing": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "key": "p5",
+                  "point": [
+                    516,
+                    0
+                  ],
+                  "incoming": [
+                    0,
+                    0
+                  ],
+                  "outgoing": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "key": "p6",
+                  "point": [
+                    456,
+                    225
+                  ],
+                  "incoming": [
+                    0,
+                    0
+                  ],
+                  "outgoing": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "key": "p7",
+                  "point": [
+                    164,
+                    225
+                  ],
+                  "incoming": [
+                    0,
+                    0
+                  ],
+                  "outgoing": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "key": "p8",
+                  "point": [
+                    104,
+                    0
+                  ],
+                  "incoming": [
+                    0,
+                    0
+                  ],
+                  "outgoing": [
+                    0,
+                    0
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "counter",
+              "nodes": [
+                {
+                  "key": "p1",
+                  "point": [
+                    182,
+                    258
+                  ],
+                  "incoming": [
+                    0,
+                    0
+                  ],
+                  "outgoing": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "key": "p2",
+                  "point": [
+                    440,
+                    258
+                  ],
+                  "incoming": [
+                    0,
+                    0
+                  ],
+                  "outgoing": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "key": "p3",
+                  "point": [
+                    311,
+                    655
+                  ],
+                  "incoming": [
+                    0,
+                    0
+                  ],
+                  "outgoing": [
+                    0,
+                    0
+                  ]
+                }
+              ]
+            }
+          ],
+          "anchors": {
+            "top": [
+              311,
+              712
+            ],
+            "base": [
+              0,
+              0
+            ]
+          },
+          "components": []
+        },
+        "Heavy": {
+          "advance": 688,
+          "contours": [
+            {
+              "key": "body",
+              "nodes": [
+                {
+                  "key": "p1",
+                  "point": [
+                    18,
+                    0
+                  ],
+                  "incoming": [
+                    0,
+                    0
+                  ],
+                  "outgoing": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "key": "p2",
+                  "point": [
+                    242,
+                    726
+                  ],
+                  "incoming": [
+                    0,
+                    0
+                  ],
+                  "outgoing": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "key": "p3",
+                  "point": [
+                    402,
+                    726
+                  ],
+                  "incoming": [
+                    0,
+                    0
+                  ],
+                  "outgoing": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "key": "p4",
+                  "point": [
+                    652,
+                    0
+                  ],
+                  "incoming": [
+                    0,
+                    0
+                  ],
+                  "outgoing": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "key": "p5",
+                  "point": [
+                    512,
+                    0
+                  ],
+                  "incoming": [
+                    0,
+                    0
+                  ],
+                  "outgoing": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "key": "p6",
+                  "point": [
+                    458,
+                    205
+                  ],
+                  "incoming": [
+                    0,
+                    0
+                  ],
+                  "outgoing": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "key": "p7",
+                  "point": [
+                    200,
+                    205
+                  ],
+                  "incoming": [
+                    0,
+                    0
+                  ],
+                  "outgoing": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "key": "p8",
+                  "point": [
+                    146,
+                    0
+                  ],
+                  "incoming": [
+                    0,
+                    0
+                  ],
+                  "outgoing": [
+                    0,
+                    0
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "counter",
+              "nodes": [
+                {
+                  "key": "p1",
+                  "point": [
+                    222,
+                    262
+                  ],
+                  "incoming": [
+                    0,
+                    0
+                  ],
+                  "outgoing": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "key": "p2",
+                  "point": [
+                    432,
+                    262
+                  ],
+                  "incoming": [
+                    0,
+                    0
+                  ],
+                  "outgoing": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "key": "p3",
+                  "point": [
+                    322,
+                    610
+                  ],
+                  "incoming": [
+                    0,
+                    0
+                  ],
+                  "outgoing": [
+                    0,
+                    0
+                  ]
+                }
+              ]
+            }
+          ],
+          "anchors": {
+            "top": [
+              322,
+              726
+            ],
+            "base": [
+              0,
+              0
+            ]
+          },
+          "components": []
+        }
+      }
+    },
+    {
       "key": "V",
       "char": "V",
       "masters": {

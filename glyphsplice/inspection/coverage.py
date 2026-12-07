@@ -18,6 +18,8 @@ class Character:
     glyph: str | None
     missing_outline: int
     problem: str
+    pens: tuple[str, ...] = ()
+    pen_rules: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -53,9 +55,11 @@ def specimen(project, weight, body):
     for value, entries in grouped.items():
         first = entries[0]
         failures = [p.problem for p in entries if p.problem]
+        pens = tuple(dict.fromkeys(p.pen or p.key for p in entries if p.key is not None))
+        rules = tuple(dict.fromkeys(p.pen_rule for p in entries if p.pen_rule))
         characters.append(Character(value, f"U+{ord(value):04X}", describe_character(value),
                                     tuple(p.index for p in entries), first.key, len(failures),
-                                    failures[0] if failures else ""))
+                                    failures[0] if failures else "", pens, rules))
     observed = []
     for key, placements in pairs.items():
         observed.append(Pair(*key, len(placements), instance.kern(*key), key in project.kerning,

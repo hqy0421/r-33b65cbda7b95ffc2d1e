@@ -10,9 +10,11 @@ from tkinter import filedialog, messagebox, ttk
 from glyphsplice.inspection import audit
 from glyphsplice.proofing import vector as export
 from glyphsplice.design import project as model
+from glyphsplice.design.pens import PenRule, resolve_pen, validate_pen_rules
 from glyphsplice.outlines.curves import Contour, add, filled_strips, sub
 from glyphsplice.instances.renderer import Instance
 from glyphsplice.proofing.placement import layout
+from .controls import DataTable
 from .workroom import open_room
 
 PAPER = "#fffdf7"
@@ -20,6 +22,7 @@ INK = "#243436"
 TEAL = "#087b70"
 GUIDE = "#ccd8d0"
 ALERT = "#a04040"
+PEN_AMBER = "#bd782f"
 
 
 class Studio:
@@ -49,6 +52,12 @@ class Studio:
         self.left = tk.StringVar(root)
         self.right = tk.StringVar(root)
         self.kern = tk.StringVar(root)
+        self.pen_id = tk.StringVar(root)
+        self.pen_glyph = tk.StringVar(root)
+        self.pen_alternate = tk.StringVar(root)
+        self.pen_low = tk.StringVar(root, "0")
+        self.pen_high = tk.StringVar(root, "40")
+        self.pen_summary = tk.StringVar(root, "No pen rules yet.")
         self._build()
         self._install(project, path)
         root.protocol("WM_DELETE_WINDOW", self.close)
@@ -97,6 +106,7 @@ class Studio:
         self.glyph_box = self._selector(selector, "Glyph", self.glyph_key, self.select_glyph)
         self.master_box = self._selector(selector, "Master", self.master_key, self.select_glyph)
         ttk.Button(selector, text="Set contour start", command=self.rotate_start).pack(side="right")
+        ttk.Button(selector, text="Weight pens", command=self.show_pens_tab).pack(side="right", padx=(0, 6))
         self.outline = tk.Canvas(edit, width=470, height=320, background=PAPER,
                                  highlightthickness=1, highlightbackground=GUIDE)
         self.outline.pack(fill="both", expand=True)
@@ -134,6 +144,9 @@ class Studio:
         self._field(components, 3, "Source anchor", self.source)
         ttk.Button(components, text="Apply component", command=self.apply_component).grid(row=2, column=2, padx=6)
         ttk.Button(components, text="Delete component", command=self.delete_component).grid(row=3, column=2, padx=6)
+        self.pens_tab = ttk.Frame(self.tabs, padding=6)
+        self.tabs.add(self.pens_tab, text="Weight pens")
+        self._build_pens_tab(self.pens_tab)
 
         controls = ttk.Frame(proof)
         controls.pack(fill="x")
@@ -210,6 +223,13 @@ class Studio:
         for box in (self.glyph_box, self.left_box, self.right_box, self.child_box):
             box.configure(values=keys)
         self.master_box.configure(values=project.masters)
+        self.pen_glyph_box.configure(values=keys)
+        self.pen_alternate_box.configure(values=keys)
+        self.pen_id.set("")
+        self.pen_glyph.set(keys[0])
+        self.pen_alternate.set(next((key for key in keys if key != keys[0]), keys[0]))
+        self.pen_low.set("0")
+        self.pen_high.set("40")
         self.glyph_key.set(keys[0])
         self.master_key.set(project.masters[0])
         pair = next(iter(project.kerning), (keys[0], keys[0]))
@@ -334,6 +354,158 @@ class Studio:
                 self.refresh_names()
                 self.changed(f"Deleted component {key}")
                 break
+
+    def _build_pens_tab(self, tab):
+        """Configure weight-range alternate pens and inspect slot adoption."""
+        keys = tuple(self.project.glyphs)
+        editor = ttk.Frame(tab)
+        editor.pack(fill="x")
+        self.pen_id_entry = self._pen_field(editor, 0, "Rule ID", self.pen_id, 13)
+        self.pen_glyph_box = self._pen_field(editor, 0, "Original glyph", self.pen_glyph, 11, keys)
+        self.pen_alternate_box = self._pen_field(editor, 0, "Chosen pen", self.pen_alternate, 11, keys)
+        ranges = ttk.Frame(tab)
+        ranges.pack(fill="x", pady=(2, 0))
+        self._pen_field(ranges, 0, "Range start %", self.pen_low, 7)
+        self._pen_field(ranges, 1, "Range end %", self.pen_high, 7)
+        ttk.Button(ranges, text="Apply rule", command=self.apply_pen_rule).grid(
+            row=0, column=4, padx=(14, 6), pady=(10, 0))
+        ttk.Button(ranges, text="Delete selected", command=self.delete_pen_rule).grid(
+            row=0, column=5, pady=(10, 0))
+        ttk.Label(tab, text="Ranges for one original glyph must be disjoint; touching endpoints are ambiguous and rejected."
+                  ).pack(anchor="w", pady=(6, 2))
+        self.pen_rules_table = DataTable(
+            tab, (("ID", 105), ("Original", 78), ("Chosen pen", 88), ("Range", 100), ("At weight", 76)),
+            height=4, selected=self.select_pen_rule)
+        self.pen_rules_table.pack(fill="x")
+        ttk.Label(tab, textvariable=self.pen_summary, foreground=TEAL, wraplength=560,
+                  justify="left").pack(anchor="w", pady=(3, 2))
+        ttk.Label(tab, text="Adopted pen on each slot of the live proof (also written to SVG exports)."
+                  ).pack(anchor="w", pady=(3, 2))
+        self.pen_slots_table = DataTable(
+            tab, (("Pos", 40), ("Char", 44), ("Original", 80), ("Adopted pen", 96), ("Rule", 120)),
+            height=4, selected=self.show_pen_slot)
+        self.pen_slots_table.pack(fill="x")
+
+    @staticmethod
+    def _pen_field(parent, column, title, variable, width, values=None):
+        cell = ttk.Frame(parent)
+        cell.grid(row=0, column=column * 2, sticky="w", padx=(0, 12), pady=2)
+        ttk.Label(cell, text=title).pack(anchor="w")
+        if values is None:
+            widget = ttk.Entry(cell, textvariable=variable, width=width)
+        else:
+            widget = ttk.Combobox(cell, textvariable=variable, width=width, state="readonly", values=values)
+        widget.pack(fill="x", pady=(2, 0))
+        return widget
+
+    def show_pens_tab(self):
+        self.tabs.select(self.pens_tab)
+        self.refresh_pen_rules()
+
+    def _auto_pen_id(self, target):
+        existing = {rule.id for rule in self.project.pen_rules}
+        base = f"{target.lower()}-pen"
+        candidate = base
+        number = 2
+        while candidate in existing:
+            candidate = f"{base}-{number}"
+            number += 1
+        return candidate
+
+    def apply_pen_rule(self):
+        target = self.pen_glyph.get()
+        alternate = self.pen_alternate.get()
+        try:
+            if target not in self.project.glyphs:
+                raise ValueError("Choose the original glyph for the rule.")
+            if alternate not in self.project.glyphs:
+                raise ValueError("Choose the other pen shape from the project glyphs.")
+            low = float(self.pen_low.get()) / 100.0
+            high = float(self.pen_high.get()) / 100.0
+            if not (0 <= low <= 1 and 0 <= high <= 1):
+                raise ValueError("Range percentages must be from 0 to 100.")
+            if low > high:
+                raise ValueError("Range start must not be after the end.")
+            rule_id = self.pen_id.get().strip() or self._auto_pen_id(target)
+            rule = PenRule(rule_id, target, alternate, low, high)
+            rules = tuple(r for r in self.project.pen_rules if r.id != rule.id) + (rule,)
+            self.project.pen_rules = validate_pen_rules(rules, self.project.glyphs)
+        except (ValueError, TypeError) as error:
+            self.status.set(str(error))
+            return
+        self.pen_id.set(rule.id)
+        self.changed(f"Pen rule {rule.id}: {target} draws {alternate} at {low * 100:g}–{high * 100:g}% weight")
+
+    def delete_pen_rule(self):
+        rule = self.pen_rules_table.current()
+        if rule is None:
+            self.status.set("Select a weight-pen rule in the table first.")
+            return
+        rules = tuple(r for r in self.project.pen_rules if r.id != rule.id)
+        try:
+            self.project.pen_rules = validate_pen_rules(rules, self.project.glyphs)
+        except ValueError as error:
+            self.status.set(str(error))
+            return
+        self.pen_id.set("")
+        self.changed(f"Deleted pen rule {rule.id}; {rule.glyph} uses its original pen again.")
+
+    def select_pen_rule(self, rule):
+        if rule is None:
+            return
+        self.pen_id.set(rule.id)
+        self.pen_glyph.set(rule.glyph)
+        self.pen_alternate.set(rule.alternate)
+        self.pen_low.set(f"{rule.low * 100:g}")
+        self.pen_high.set(f"{rule.high * 100:g}")
+        self.status.set(f"Editing pen rule {rule.id}: {rule.glyph} → {rule.alternate} "
+                        f"for {rule.low * 100:g}–{rule.high * 100:g}% weight")
+
+    def show_pen_slot(self, placement):
+        if placement is None:
+            return
+        if placement.pen_rule:
+            self.status.set(f"Slot {placement.index + 1} {placement.char!r}: original {placement.key} "
+                            f"uses pen {placement.pen} via rule {placement.pen_rule} "
+                            f"· advance {placement.advance:g}")
+        else:
+            self.status.set(f"Slot {placement.index + 1} {placement.char!r}: original pen "
+                            f"{placement.key or '—'} · advance {placement.advance:g}")
+
+    def refresh_pen_rules(self):
+        if not hasattr(self, "pen_rules_table"):
+            return
+        weight = self.weight.get()
+        rows = []
+        for rule in self.project.pen_rules:
+            rows.append((rule, (rule.id, rule.glyph, rule.alternate,
+                               f"{rule.low * 100:g}–{rule.high * 100:g}%",
+                               "Active" if rule.covers(weight) else "Outside"), False))
+        self.pen_rules_table.update_rows(rows)
+        key = self.pen_glyph.get() or self.glyph_key.get()
+        if key in self.project.glyphs:
+            selection = resolve_pen(self.project.pen_rules, key, weight)
+            if selection.substituted:
+                advance = self._adopted_advance(selection.pen)
+                self.pen_summary.set(
+                    f"At {weight:.0%} weight, {key} draws the chosen pen {selection.pen} "
+                    f"(rule {selection.rule.id}); typesetting uses {selection.pen}'s advance {advance:g} "
+                    f"while character lookup and kerning still recognize the original {key}.")
+            else:
+                self.pen_summary.set(f"At {weight:.0%} weight, {key} is outside every rule and uses its original pen.")
+
+    def _adopted_advance(self, pen_key):
+        return Instance(self.project, self.weight.get()).advance(pen_key)
+
+    def refresh_pen_slots(self):
+        if not hasattr(self, "pen_slots_table") or self.proof is None:
+            return
+        rows = []
+        for p in self.proof.placements:
+            rows.append((p, (p.index + 1, p.char if p.char != " " else "␠",
+                             p.key or "—", p.pen or "—", p.pen_rule or "original"),
+                         bool(p.pen_rule)))
+        self.pen_slots_table.update_rows(rows)
 
     def rotate_start(self):
         if self.point is None or self.point[0] == "anchor":
@@ -526,6 +698,8 @@ class Studio:
         self.weight_label.set(f"Weight {fraction:.0%}")
         self.proof = layout(Instance(self.project, fraction), self.specimen.get("1.0", "end-1c"))
         self.draw_proof()
+        self.refresh_pen_slots()
+        self.refresh_pen_rules()
 
     def draw_proof(self):
         proof = self.proof
@@ -554,8 +728,9 @@ class Studio:
                 step = max(1, ceil((bottom - top) / 700))
                 for strip in filled_strips(rings, top, bottom, step):
                     canvas.create_rectangle(*strip, outline="", fill=INK, tags=(tag,))
-            canvas.create_text(x + 2, y + 5, text=p.char if p.char != " " else "·",
-                               anchor="nw", fill=TEAL, tags=(tag,))
+            canvas.create_text(x + 2, y + 5,
+                               text=(p.char if p.char != " " else "·") + ("◆" if p.pen_rule else ""),
+                               anchor="nw", fill=PEN_AMBER if p.pen_rule else TEAL, tags=(tag,))
         canvas.configure(scrollregion=canvas.bbox("all") or (0, 0, 420, 220))
 
     def go_to_placement(self, event):
@@ -571,8 +746,15 @@ class Studio:
         if placement.key is not None:
             self.glyph_key.set(placement.key)
             self.select_glyph()
-        self.status.set(placement.problem or
-                        f"{placement.key} at {placement.x:g} · advance {placement.advance:g} · pair {placement.kern:g}")
+        if placement.problem:
+            message = placement.problem
+        elif placement.pen_rule:
+            message = (f"{placement.key} at {placement.x:g} · advance {placement.advance:g} · "
+                       f"pair {placement.kern:g} · pen {placement.pen} via {placement.pen_rule}")
+        else:
+            message = (f"{placement.key} at {placement.x:g} · advance {placement.advance:g} · "
+                       f"pair {placement.kern:g} · original pen")
+        self.status.set(message)
 
     def maybe_save(self):
         if not self.dirty:
